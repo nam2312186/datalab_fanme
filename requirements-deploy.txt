@@ -1,0 +1,8 @@
+streamlit
+streamlit-autorefresh
+pandas
+google-cloud-bigquery
+db-dtypes
+PyJWT
+cryptography
+python-dotenv

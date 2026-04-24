@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.mypy_cache/
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Local data / artifacts
+data/
+*.duckdb
+*.parquet
+*.csv
+*.xlsx
+*.zip
+
+# Local-only apps / pipelines not needed for VPS deploy
+airflow-docker/
+streamlit_app/
+
+# Logs
+logs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/.history/
+
+# Keys / certs
+keys/
+*.pem
+*.key
+*.crt
+*.p8
+*.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Temporary
+tmp/
+temp/
