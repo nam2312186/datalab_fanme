@@ -253,7 +253,7 @@ def main() -> None:
     pages = [
         st.Page(
             render_home_page,
-            title="Home",
+            title="Tổng quan",
             icon="🏠",
             default=True,
         ),

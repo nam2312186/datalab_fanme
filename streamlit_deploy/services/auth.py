@@ -11,6 +11,7 @@ import streamlit as st
 SESSION_SCOPE_KEY = "_embed_scope"
 SESSION_EXP_KEY = "_embed_exp"
 SESSION_SIG_KEY = "_embed_sig"
+COOKIE_SIG_KEY = "report_sig"
 
 
 def _active_artists() -> list[str]:
@@ -49,13 +50,9 @@ def _save_auth_to_session(scope: str, exp: str = "", sig: str = "") -> None:
     st.session_state[SESSION_SIG_KEY] = sig
 
 
-def _cookie_sig_key(scope: str, exp: str) -> str:
-    return f"sig__{scope}__{exp}"
-
-
-def _get_sig_from_cookie(scope: str, exp: str) -> str:
+def _get_sig_from_cookie() -> str:
     try:
-        return str(st.context.cookies.get(_cookie_sig_key(scope, exp), "")).strip()
+        return str(st.context.cookies.get(COOKIE_SIG_KEY, "")).strip()
     except Exception:
         return ""
 
@@ -121,7 +118,7 @@ def resolve_scope() -> str:
     scope = raw_scope
     expected_sig = _build_signature(scope, exp, _secret())
 
-    sig_cookie = _get_sig_from_cookie(scope, exp)
+    sig_cookie = _get_sig_from_cookie()
 
     cookie_ok = bool(sig_cookie) and hmac.compare_digest(expected_sig, sig_cookie)
     query_ok = bool(sig_query) and hmac.compare_digest(expected_sig, sig_query)
@@ -132,6 +129,7 @@ def resolve_scope() -> str:
 
     sig_used = sig_cookie if cookie_ok else sig_query
 
+    # Lưu lại để các page khác không bị rớt query params
     st.query_params["scope"] = scope
     st.query_params["exp"] = exp_raw
     _save_auth_to_session(scope, exp_raw, sig_used)
