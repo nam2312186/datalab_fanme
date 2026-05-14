@@ -1,3 +1,4 @@
+"""Khán giả & Cộng đồng"""
 from __future__ import annotations
 
 import sys
@@ -22,24 +23,24 @@ from streamlit_deploy.services.dashboard_service import (
     load_audience_daily,
 )
 
-st.set_page_config(page_title="Audience & Community", page_icon="👥", layout="wide")
+st.set_page_config(page_title="Khán giả & Cộng đồng", page_icon="👥", layout="wide")
 apply_auto_refresh("deploy_audience_autorefresh")
 
 base_scope = resolve_scope()
 selected_view, effective_scope = resolve_admin_view(base_scope, key="audience_admin_view")
 
-st.title("Audience & Community")
+st.title("Khán giả & Cộng đồng")
 st.caption(
     f"Scope gốc: {scope_label(base_scope)} | "
     f"Đang xem: {scope_label(selected_view)} | "
-    f"Source: BigQuery"
+    f"Nguồn: BigQuery"
 )
 
 overview = get_audience_overview(effective_scope)
 min_date, max_date = get_date_bounds(effective_scope, "tenant_audience_daily")
 
 if min_date is None or max_date is None:
-    st.info("Chưa có dữ liệu audience.")
+    st.info("Chưa có dữ liệu khán giả.")
     st.stop()
 
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
@@ -58,16 +59,16 @@ else:
 df = load_audience_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
 
 c1, c2, c3 = st.columns(3)
-c1.metric("Total users", f"{overview.values['total_users']:,.0f}")
+c1.metric("Tổng người dùng", f"{overview.values['total_users']:,.0f}")
 c2.metric(
-    "New users this month",
+    "Người dùng mới tháng này",
     f"{overview.values['new_users_this_month']:,.0f}",
     growth_text(overview.values["new_users_growth_pct"]),
 )
-c3.metric("Monthly Active Users (MAU)", f"{overview.values['mau']:,.0f}")
+c3.metric("Người dùng hoạt động hàng tháng (Monthly Active Users - MAU)", f"{overview.values['mau']:,.0f}")
 
 if overview.current_month:
-    st.caption(f"Audience month used: {overview.current_month}")
+    st.caption(f"Tháng Khán giả được sử dụng: {overview.current_month}")
 
 if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")
@@ -79,12 +80,12 @@ pivot_active = df.pivot_table(index="date", columns="tenant_id", values="active_
 left, right = st.columns(2)
 
 with left:
-    st.subheader("New users theo ngày")
+    st.subheader("Người dùng mới theo ngày")
     st.line_chart(pivot_new)
 
 with right:
-    st.subheader("Active users theo ngày")
+    st.subheader("Người dùng hoạt động theo ngày")
     st.line_chart(pivot_active)
 
-st.subheader("Audience data")
+st.subheader("Dữ liệu Khán giả")
 st.dataframe(df, width="stretch")

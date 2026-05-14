@@ -75,65 +75,65 @@ def render_wrapped_metric_card(label: str, value: str) -> None:
     )
 
 
-st.set_page_config(page_title="Admin Tenant Data Dashboard", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Bảng điều khiển dữ liệu quản trị", page_icon="📊", layout="wide")
 apply_auto_refresh("deploy_home_autorefresh")
 inject_metric_card_css()
 
 base_scope = resolve_scope()
 selected_view, effective_scope = resolve_admin_view(base_scope, key="home_admin_view")
 
-st.title("Admin Tenant Data Dashboard")
+st.title("Bảng điều khiển dữ liệu quản trị")
 st.caption(
     f"Scope gốc: {scope_label(base_scope)} | "
     f"Đang xem: {scope_label(selected_view)} | "
-    f"Source: BigQuery reporting dataset"
+    f"Nguồn: Bộ dữ liệu báo cáo BigQuery"
 )
 
 aud = get_audience_overview(effective_scope)
 rev = get_revenue_overview(effective_scope)
 eng = get_engagement_overview(effective_scope)
 
-st.subheader("1. Audience & Community")
+st.subheader("1. Khán giả & Cộng đồng")
 c1, c2, c3 = st.columns(3)
-c1.metric("Total users", f"{aud.values['total_users']:,.0f}")
+c1.metric("Tổng người dùng", f"{aud.values['total_users']:,.0f}")
 c2.metric(
-    "New users this month",
+    "Người dùng mới tháng này",
     f"{aud.values['new_users_this_month']:,.0f}",
     growth_text(aud.values["new_users_growth_pct"]),
 )
-c3.metric("Monthly Active Users (MAU)", f"{aud.values['mau']:,.0f}")
+c3.metric("Người dùng hoạt động hàng tháng (Monthly Active Users - MAU)", f"{aud.values['mau']:,.0f}")
 if aud.current_month:
-    st.caption(f"Audience month used: {aud.current_month}")
+    st.caption(f"Tháng Khán giả được sử dụng: {aud.current_month}")
 
 st.divider()
 
-st.subheader("2. Revenue & Sales (Monetization)")
+st.subheader("2. Doanh thu & Bán hàng (Tiền tệ)")
 c4, c5, c6, c7 = st.columns(4)
-c4.metric("Total Revenue", f"{rev.values['total_revenue_all_time']:,.0f}")
+c4.metric("Tổng doanh thu", f"{rev.values['total_revenue_all_time']:,.0f}")
 c5.metric(
-    "Revenue this month",
+    "Doanh thu tháng này",
     f"{rev.values['revenue_this_month']:,.0f}",
     growth_text(rev.values["revenue_growth_pct"]),
 )
-c6.metric("Total order this month", f"{rev.values['total_orders_this_month']:,.0f}")
+c6.metric("Tổng đơn hàng tháng này", f"{rev.values['total_orders_this_month']:,.0f}")
 
 with c7:
     render_wrapped_metric_card(
-        "Top-selling item",
+        "Sản phẩm bán chạy nhất",
         display_text(rev.values["top_selling_item"], "Chưa có dữ liệu"),
     )
 
-st.caption(f"Top item qty: {display_int(rev.values['top_selling_item_qty'])}")
+st.caption(f"Số lượng sản phẩm bán chạy: {display_int(rev.values['top_selling_item_qty'])}")
 if rev.current_month:
-    st.caption(f"Revenue month used: {rev.current_month}")
+    st.caption(f"Tháng doanh thu được sử dụng: {rev.current_month}")
 
 st.divider()
 
-st.subheader("3. Engagement")
+st.subheader("3. Tương tác")
 c8 = st.columns(1)[0]
-c8.metric("Total page views this month", f"{eng.values['total_page_views_this_month']:,.0f}")
+c8.metric("Tổng lượt xem trang tháng này", f"{eng.values['total_page_views_this_month']:,.0f}")
 if eng.current_month:
-    st.caption(f"Engagement month used: {eng.current_month}")
+    st.caption(f"Tháng tương tác được sử dụng: {eng.current_month}")
 
 if base_scope == "admin" and selected_view == "all":
     st.divider()
@@ -147,20 +147,20 @@ if base_scope == "admin" and selected_view == "all":
         left, right = st.columns(2)
 
         with left:
-            st.markdown("**Revenue this month theo nghệ sĩ**")
+            st.markdown("**Doanh thu tháng này theo nghệ sĩ**")
             chart_df = comparison_df[["tenant_id", "revenue_this_month"]].copy().set_index("tenant_id")
             st.bar_chart(chart_df)
 
-            st.markdown("**Orders this month theo nghệ sĩ**")
+            st.markdown("**Đơn hàng tháng này theo nghệ sĩ**")
             chart_df = comparison_df[["tenant_id", "total_orders_this_month"]].copy().set_index("tenant_id")
             st.bar_chart(chart_df)
 
         with right:
-            st.markdown("**Page views this month theo nghệ sĩ**")
+            st.markdown("**Lượt xem trang tháng này theo nghệ sĩ**")
             chart_df = comparison_df[["tenant_id", "total_page_views_this_month"]].copy().set_index("tenant_id")
             st.bar_chart(chart_df)
 
-            st.markdown("**MAU theo nghệ sĩ**")
+            st.markdown("**Người dùng hoạt động hàng tháng theo nghệ sĩ (Monthly Active Users - MAU)**")
             chart_df = comparison_df[["tenant_id", "mau"]].copy().set_index("tenant_id")
             st.bar_chart(chart_df)
 

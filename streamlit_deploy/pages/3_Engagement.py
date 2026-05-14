@@ -1,3 +1,4 @@
+"""Tương tác"""
 from __future__ import annotations
 
 import sys
@@ -22,24 +23,24 @@ from streamlit_deploy.services.dashboard_service import (
     load_engagement_daily,
 )
 
-st.set_page_config(page_title="Engagement", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Tương tác", page_icon="📈", layout="wide")
 apply_auto_refresh("deploy_engagement_autorefresh")
 
 base_scope = resolve_scope()
 selected_view, effective_scope = resolve_admin_view(base_scope, key="engagement_admin_view")
 
-st.title("Engagement")
+st.title("Tương tác")
 st.caption(
     f"Scope gốc: {scope_label(base_scope)} | "
     f"Đang xem: {scope_label(selected_view)} | "
-    f"Source: BigQuery"
+    f"Nguồn: BigQuery"
 )
 
 overview = get_engagement_overview(effective_scope)
 min_date, max_date = get_date_bounds(effective_scope, "tenant_engagement_daily")
 
 if min_date is None or max_date is None:
-    st.info("Chưa có dữ liệu engagement.")
+    st.info("Chưa có dữ liệu tương tác.")
     st.stop()
 
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
@@ -57,10 +58,10 @@ else:
 
 df = load_engagement_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
 
-st.metric("Total page views this month", f"{overview.values['total_page_views_this_month']:,.0f}")
+st.metric("Tổng lượt xem trang tháng này", f"{overview.values['total_page_views_this_month']:,.0f}")
 
 if overview.current_month:
-    st.caption(f"Engagement month used: {overview.current_month}")
+    st.caption(f"Tháng tương tác được sử dụng: {overview.current_month}")
 
 if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")
@@ -72,12 +73,12 @@ engaged_plot = df.pivot_table(index="date", columns="tenant_id", values="engaged
 left, right = st.columns(2)
 
 with left:
-    st.subheader("Page views theo ngày")
+    st.subheader("Lượt xem trang theo ngày")
     st.line_chart(page_view_plot)
 
 with right:
-    st.subheader("Engaged sessions theo ngày")
+    st.subheader("Phiên tương tác theo ngày")
     st.line_chart(engaged_plot)
 
-st.subheader("Engagement data")
+st.subheader("Dữ liệu tương tác")
 st.dataframe(df, width="stretch")

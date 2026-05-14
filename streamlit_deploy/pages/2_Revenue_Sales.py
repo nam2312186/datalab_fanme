@@ -1,3 +1,4 @@
+"""Doanh thu & Bán hàng"""
 from __future__ import annotations
 
 import html
@@ -75,25 +76,25 @@ def render_wrapped_metric_card(label: str, value: str) -> None:
     )
 
 
-st.set_page_config(page_title="Revenue & Sales", page_icon="💰", layout="wide")
+st.set_page_config(page_title="Doanh thu & Bán hàng", page_icon="💰", layout="wide")
 apply_auto_refresh("deploy_revenue_autorefresh")
 inject_metric_card_css()
 
 base_scope = resolve_scope()
 selected_view, effective_scope = resolve_admin_view(base_scope, key="revenue_admin_view")
 
-st.title("Revenue & Sales (Monetization)")
+st.title("Doanh thu & Bán hàng (Tiền tệ)")
 st.caption(
     f"Scope gốc: {scope_label(base_scope)} | "
     f"Đang xem: {scope_label(selected_view)} | "
-    f"Source: BigQuery"
+    f"Nguồn: BigQuery"
 )
 
 overview = get_revenue_overview(effective_scope)
 min_date, max_date = get_date_bounds(effective_scope, "tenant_sales_daily")
 
 if min_date is None or max_date is None:
-    st.info("Chưa có dữ liệu sales.")
+    st.info("Chưa có dữ liệu bán hàng.")
     st.stop()
 
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
@@ -114,22 +115,22 @@ month_key = overview.current_month if overview.current_month else pd.to_datetime
 top_df = load_top_items(effective_scope, month_key)
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Revenue", f"{overview.values['total_revenue_all_time']:,.0f}")
+c1.metric("Tổng doanh thu", f"{overview.values['total_revenue_all_time']:,.0f}")
 c2.metric(
-    "Revenue this month",
+    "Doanh thu tháng này",
     f"{overview.values['revenue_this_month']:,.0f}",
     growth_text(overview.values["revenue_growth_pct"]),
 )
-c3.metric("Total order this month", f"{overview.values['total_orders_this_month']:,.0f}")
+c3.metric("Tổng đơn hàng tháng này", f"{overview.values['total_orders_this_month']:,.0f}")
 
 with c4:
     render_wrapped_metric_card(
-        "Top-selling item",
+        "Sản phẩm bán chạy nhất",
         display_text(overview.values["top_selling_item"], "Chưa có dữ liệu"),
     )
 
 if overview.current_month:
-    st.caption(f"Revenue month used: {overview.current_month}")
+    st.caption(f"Tháng doanh thu được sử dụng: {overview.current_month}")
 
 if not daily_df.empty:
     revenue_plot = daily_df.pivot_table(index="date", columns="tenant_id", values="total_revenue", aggfunc="sum").fillna(0)
@@ -138,26 +139,26 @@ if not daily_df.empty:
     left_chart, right_chart = st.columns(2)
 
     with left_chart:
-        st.subheader("Revenue theo ngày")
+        st.subheader("Doanh thu theo ngày")
         st.line_chart(revenue_plot)
 
     with right_chart:
-        st.subheader("Orders theo ngày")
+        st.subheader("Đơn hàng theo ngày")
         st.line_chart(orders_plot)
 
 left, right = st.columns(2)
 
 with left:
-    st.subheader("Top-selling items")
+    st.subheader("Sản phẩm bán chạy nhất")
     if top_df.empty:
-        st.info("Chưa có dữ liệu top item.")
+        st.info("Chưa có dữ liệu sản phẩm bán chạy.")
     else:
         chart_df = top_df[["product_display", "items_sold"]].copy().set_index("product_display")
         st.bar_chart(chart_df)
         st.dataframe(top_df, width="stretch")
 
 with right:
-    st.subheader("Revenue data")
+    st.subheader("Dữ liệu doanh thu")
     if daily_df.empty:
         st.info("Không có dữ liệu.")
     else:
