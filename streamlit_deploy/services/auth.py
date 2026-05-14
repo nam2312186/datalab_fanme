@@ -38,13 +38,6 @@ def _app_env() -> str:
     return os.getenv("APP_ENV", "local").lower()
 
 
-def _normalize_scope(scope: str | None) -> str:
-    scope = (scope or "").strip()
-    if scope in _allowed_scopes():
-        return scope
-    return _default_scope()
-
-
 def _build_signature(scope: str, exp: int, secret: str) -> str:
     payload = f"scope={scope}&exp={exp}".encode("utf-8")
     return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
@@ -56,72 +49,91 @@ def _save_auth_to_session(scope: str, exp: str = "", sig: str = "") -> None:
     st.session_state[SESSION_SIG_KEY] = sig
 
 
-def _restore_auth_from_session_to_query_params() -> tuple[str, str, str]:
+def _cookie_sig_key(scope: str, exp: str) -> str:
+    return f"sig__{scope}__{exp}"
+
+
+def _get_sig_from_cookie(scope: str, exp: str) -> str:
+    try:
+        return str(st.context.cookies.get(_cookie_sig_key(scope, exp), "")).strip()
+    except Exception:
+        return ""
+
+
+def _restore_auth_from_session_to_query_params() -> tuple[str, str]:
     scope = str(st.session_state.get(SESSION_SCOPE_KEY, "")).strip()
     exp = str(st.session_state.get(SESSION_EXP_KEY, "")).strip()
-    sig = str(st.session_state.get(SESSION_SIG_KEY, "")).strip()
 
     if scope:
         st.query_params["scope"] = scope
     if exp:
         st.query_params["exp"] = exp
-    if sig:
-        st.query_params["sig"] = sig
 
-    return scope, exp, sig
+    return scope, exp
 
 
 def resolve_scope() -> str:
     qp = st.query_params
 
-    scope = str(qp.get("scope", "")).strip()
+    raw_scope = str(qp.get("scope", "")).strip()
     exp_raw = str(qp.get("exp", "")).strip()
-    sig = str(qp.get("sig", "")).strip()
+    sig_query = str(qp.get("sig", "")).strip()
 
     # Nếu đổi page mà query params bị mất thì restore từ session
-    if not scope:
-        scope, exp_raw, sig = _restore_auth_from_session_to_query_params()
+    if not raw_scope:
+        raw_scope, exp_raw = _restore_auth_from_session_to_query_params()
+        sig_query = str(qp.get("sig", "")).strip()
 
     # Local mode: cho phép unsigned
     if _app_env() != "prod" and _allow_unsigned_local():
-        scope = _normalize_scope(scope or _default_scope())
+        scope = raw_scope if raw_scope in _allowed_scopes() else _default_scope()
         st.query_params["scope"] = scope
-        _save_auth_to_session(scope, exp_raw, sig)
+        _save_auth_to_session(scope, exp_raw, sig_query)
         return scope
 
-    # Production mode: bắt buộc signed params
+    # Production mode
     if not _secret():
-        st.error("Missing EMBED_SIGNING_SECRET.")
+        st.error("Thiếu EMBED_SIGNING_SECRET.")
         st.stop()
 
-    scope = _normalize_scope(scope)
-    if scope not in _allowed_scopes():
-        st.error("Invalid scope.")
+    if not raw_scope:
+        st.error("Thiếu tham số scope.")
         st.stop()
 
-    if not exp_raw or not sig:
-        st.error("Missing signed embed parameters.")
+    if raw_scope not in _allowed_scopes():
+        st.error("Scope không hợp lệ.")
+        st.stop()
+
+    if not exp_raw:
+        st.error("Thiếu tham số exp.")
         st.stop()
 
     try:
         exp = int(exp_raw)
     except Exception:
-        st.error("Invalid exp.")
+        st.error("exp không hợp lệ.")
         st.stop()
 
     if exp < int(time.time()):
-        st.error("Embed link has expired.")
+        st.error("Liên kết truy cập đã hết hạn.")
         st.stop()
 
+    scope = raw_scope
     expected_sig = _build_signature(scope, exp, _secret())
-    if not hmac.compare_digest(expected_sig, sig):
-        st.error("Invalid embed signature.")
+
+    sig_cookie = _get_sig_from_cookie(scope, exp)
+
+    cookie_ok = bool(sig_cookie) and hmac.compare_digest(expected_sig, sig_cookie)
+    query_ok = bool(sig_query) and hmac.compare_digest(expected_sig, sig_query)
+
+    if not cookie_ok and not query_ok:
+        st.error("Chữ ký truy cập không hợp lệ.")
         st.stop()
 
-    # Lưu lại để các page khác không bị rớt về admin
+    sig_used = sig_cookie if cookie_ok else sig_query
+
     st.query_params["scope"] = scope
     st.query_params["exp"] = exp_raw
-    st.query_params["sig"] = sig
-    _save_auth_to_session(scope, exp_raw, sig)
+    _save_auth_to_session(scope, exp_raw, sig_used)
 
     return scope
