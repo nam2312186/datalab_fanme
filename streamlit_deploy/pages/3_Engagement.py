@@ -16,7 +16,13 @@ from streamlit_deploy.bootstrap import bootstrap_pythonpath
 bootstrap_pythonpath()
 
 from streamlit_deploy.services.auth import resolve_scope
-from streamlit_deploy.services.common import apply_auto_refresh, resolve_admin_view, scope_label
+from streamlit_deploy.services.common import (
+    apply_auto_refresh,
+    inject_responsive_metric_css,
+    render_responsive_metric_grid,
+    resolve_admin_view,
+    scope_label,
+)
 from streamlit_deploy.services.dashboard_service import (
     get_date_bounds,
     get_engagement_overview,
@@ -43,7 +49,12 @@ if min_date is None or max_date is None:
     st.info("Chưa có dữ liệu tương tác.")
     st.stop()
 
-st.metric("Tổng lượt xem trang tháng này", f"{overview.values['total_page_views_this_month']:,.0f}")
+inject_responsive_metric_css()
+render_responsive_metric_grid(
+    [
+        {"label": "Tổng lượt xem trang tháng này", "value": f"{overview.values['total_page_views_this_month']:,.0f}", "tone": "engagement"},
+    ]
+)
 
 if overview.current_month:
     st.caption(f"Tháng tương tác được sử dụng: {overview.current_month}")
@@ -65,7 +76,15 @@ else:
 df = load_engagement_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
 selected_range_page_views = float(df["screen_page_views"].sum()) if not df.empty else 0.0
 
-st.metric("Tổng lượt xem trang trong khoảng đã chọn", f"{selected_range_page_views:,.0f}")
+render_responsive_metric_grid(
+    [
+        {
+            "label": "Tổng lượt xem trang trong khoảng đã chọn",
+            "value": f"{selected_range_page_views:,.0f}",
+            "tone": "engagement",
+        }
+    ]
+)
 
 if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")

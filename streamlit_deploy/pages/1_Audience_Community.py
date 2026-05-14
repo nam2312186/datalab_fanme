@@ -16,7 +16,14 @@ from streamlit_deploy.bootstrap import bootstrap_pythonpath
 bootstrap_pythonpath()
 
 from streamlit_deploy.services.auth import resolve_scope
-from streamlit_deploy.services.common import apply_auto_refresh, growth_text, resolve_admin_view, scope_label
+from streamlit_deploy.services.common import (
+    apply_auto_refresh,
+    growth_text,
+    inject_responsive_metric_css,
+    render_responsive_metric_grid,
+    resolve_admin_view,
+    scope_label,
+)
 from streamlit_deploy.services.dashboard_service import (
     get_audience_overview,
     get_date_bounds,
@@ -43,14 +50,23 @@ if min_date is None or max_date is None:
     st.info("Chưa có dữ liệu khán giả.")
     st.stop()
 
-c1, c2, c3 = st.columns(3)
-c1.metric("Tổng người dùng", f"{overview.values['total_users']:,.0f}")
-c2.metric(
-    "Người dùng mới tháng này",
-    f"{overview.values['new_users_this_month']:,.0f}",
-    growth_text(overview.values["new_users_growth_pct"]),
+inject_responsive_metric_css()
+render_responsive_metric_grid(
+    [
+        {"label": "Tổng người dùng", "value": f"{overview.values['total_users']:,.0f}", "tone": "audience"},
+        {
+            "label": "Người dùng mới tháng này",
+            "value": f"{overview.values['new_users_this_month']:,.0f}",
+            "trend": growth_text(overview.values["new_users_growth_pct"]),
+            "tone": "audience",
+        },
+        {
+            "label": "Người dùng hoạt động hàng tháng (Monthly Active Users - MAU)",
+            "value": f"{overview.values['mau']:,.0f}",
+            "tone": "audience",
+        },
+    ]
 )
-c3.metric("Người dùng hoạt động hàng tháng (Monthly Active Users - MAU)", f"{overview.values['mau']:,.0f}")
 
 if overview.current_month:
     st.caption(f"Tháng Khán giả được sử dụng: {overview.current_month}")
@@ -72,7 +88,15 @@ else:
 df = load_audience_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
 selected_range_total_users = float(df["total_users"].sum()) if not df.empty else 0.0
 
-st.metric("Tổng người dùng trong khoảng đã chọn", f"{selected_range_total_users:,.0f}")
+render_responsive_metric_grid(
+    [
+        {
+            "label": "Tổng người dùng trong khoảng đã chọn",
+            "value": f"{selected_range_total_users:,.0f}",
+            "tone": "audience",
+        }
+    ]
+)
 
 if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")
