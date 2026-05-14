@@ -9,6 +9,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
+import pandas as pd
 
 from streamlit_deploy.bootstrap import bootstrap_pythonpath
 
@@ -25,9 +26,13 @@ from streamlit_deploy.services.common import (
 )
 from streamlit_deploy.services.dashboard_service import (
     get_audience_overview,
+    get_date_bounds,
     get_engagement_overview,
     get_revenue_overview,
+    load_audience_daily,
     load_admin_comparison,
+    load_engagement_daily,
+    load_revenue_daily,
 )
 
 
@@ -75,14 +80,14 @@ def render_wrapped_metric_card(label: str, value: str) -> None:
     )
 
 
-st.set_page_config(page_title="Bảng điều khiển dữ liệu quản trị", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Bảng dữ liệu quản trị", page_icon="📊", layout="wide")
 apply_auto_refresh("deploy_home_autorefresh")
 inject_metric_card_css()
 
 base_scope = resolve_scope()
 selected_view, effective_scope = resolve_admin_view(base_scope, key="home_admin_view")
 
-st.title("Bảng điều khiển dữ liệu quản trị")
+st.title("Bảng dữ liệu quản trị")
 st.caption(
     f"Scope gốc: {scope_label(base_scope)} | "
     f"Đang xem: {scope_label(selected_view)} | "
@@ -134,6 +139,41 @@ c8 = st.columns(1)[0]
 c8.metric("Tổng lượt xem trang tháng này", f"{eng.values['total_page_views_this_month']:,.0f}")
 if eng.current_month:
     st.caption(f"Tháng tương tác được sử dụng: {eng.current_month}")
+
+aud_min, aud_max = get_date_bounds(effective_scope, "tenant_audience_daily")
+rev_min, rev_max = get_date_bounds(effective_scope, "tenant_sales_daily")
+eng_min, eng_max = get_date_bounds(effective_scope, "tenant_engagement_daily")
+
+if None not in (aud_min, aud_max, rev_min, rev_max, eng_min, eng_max):
+    common_min = max(aud_min, rev_min, eng_min)
+    common_max = min(aud_max, rev_max, eng_max)
+
+    if common_min <= common_max:
+        st.divider()
+        st.subheader("Khoảng thời gian")
+        default_start = max(common_min, common_max - pd.Timedelta(days=29))
+        date_range = st.date_input(
+            "Chọn khoảng thời gian",
+            value=(default_start.date(), common_max.date()),
+            min_value=common_min.date(),
+            max_value=common_max.date(),
+        )
+
+        if isinstance(date_range, tuple) and len(date_range) == 2:
+            start_date, end_date = date_range
+        else:
+            start_date, end_date = default_start.date(), common_max.date()
+
+        aud_df = load_audience_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+        rev_df = load_revenue_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+        eng_df = load_engagement_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Tổng người dùng trong khoảng đã chọn", f"{float(aud_df['total_users'].sum()) if not aud_df.empty else 0.0:,.0f}")
+        r2.metric("Tổng doanh thu trong khoảng đã chọn", f"{float(rev_df['total_revenue'].sum()) if not rev_df.empty else 0.0:,.0f}")
+        r3.metric("Tổng lượt xem trang trong khoảng đã chọn", f"{float(eng_df['screen_page_views'].sum()) if not eng_df.empty else 0.0:,.0f}")
+
+        st.caption("Các số liệu này được tính theo cùng một khoảng thời gian đã chọn ở Home.")
 
 if base_scope == "admin" and selected_view == "all":
     st.divider()

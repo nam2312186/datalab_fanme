@@ -101,7 +101,7 @@ def get_revenue_overview(scope: str) -> OverviewResult:
       WHERE {_tenant_filter(scope)}
     ),
     m AS (
-      SELECT MAX(month) AS current_month FROM base
+      SELECT DATE_TRUNC(CURRENT_DATE(), MONTH) AS current_month
     ),
     curr AS (
       SELECT * FROM base WHERE month = (SELECT current_month FROM m)
@@ -138,7 +138,7 @@ def get_revenue_overview(scope: str) -> OverviewResult:
                 "revenue_growth_pct": None,
                 "total_orders_this_month": 0.0,
                 "top_selling_item": None,
-                "top_selling_item_qty": None,
+            "top_selling_item_qty": 0.0,
             },
         )
 
@@ -147,6 +147,8 @@ def get_revenue_overview(scope: str) -> OverviewResult:
     previous_month = pd.to_datetime(row["previous_month"], errors="coerce")
     current = float(row["revenue_this_month"] or 0)
     prev = float(row["revenue_prev_month"] or 0)
+    top_selling_item = row["top_selling_item"] if pd.notna(row["top_selling_item"]) else None
+    top_selling_item_qty = float(row["top_selling_item_qty"]) if pd.notna(row["top_selling_item_qty"]) else 0.0
 
     return OverviewResult(
         current_month=current_month.strftime("%Y-%m") if not pd.isna(current_month) else None,
@@ -156,8 +158,8 @@ def get_revenue_overview(scope: str) -> OverviewResult:
             "revenue_this_month": current,
             "revenue_growth_pct": _growth(current, prev),
             "total_orders_this_month": float(row["total_orders_this_month"] or 0),
-            "top_selling_item": row["top_selling_item"],
-            "top_selling_item_qty": row["top_selling_item_qty"],
+        "top_selling_item": top_selling_item,
+        "top_selling_item_qty": top_selling_item_qty,
         },
     )
 
@@ -264,6 +266,24 @@ def load_top_items(scope: str, month_yyyy_mm: str) -> pd.DataFrame:
       AND FORMAT_DATE('%Y-%m', month) = {_sql_quote(month_yyyy_mm)}
       AND rank_in_month <= 10
     ORDER BY tenant_id, rank_in_month
+    """
+    return run_bq_query(sql)
+
+
+def load_top_items_in_range(scope: str, start_date: str, end_date: str) -> pd.DataFrame:
+    sql = f"""
+    SELECT
+      product_display,
+      SUM(CASE WHEN NOT is_cancelled THEN quantity ELSE 0 END) AS items_sold,
+      SUM(CASE WHEN NOT is_cancelled THEN line_net_revenue ELSE 0 END) AS total_revenue,
+      COUNT(DISTINCT CASE WHEN NOT is_cancelled THEN order_id END) AS total_orders
+    FROM {table_fqn("tenant_sales_order_items")}
+    WHERE {_tenant_filter(scope)}
+      AND order_date BETWEEN DATE({_sql_quote(start_date)}) AND DATE({_sql_quote(end_date)})
+    GROUP BY product_display
+    HAVING items_sold > 0 OR total_revenue > 0 OR total_orders > 0
+    ORDER BY items_sold DESC, total_revenue DESC, product_display
+    LIMIT 10
     """
     return run_bq_query(sql)
 

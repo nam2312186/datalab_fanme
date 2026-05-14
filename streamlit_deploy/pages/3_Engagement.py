@@ -43,9 +43,15 @@ if min_date is None or max_date is None:
     st.info("Chưa có dữ liệu tương tác.")
     st.stop()
 
+st.metric("Tổng lượt xem trang tháng này", f"{overview.values['total_page_views_this_month']:,.0f}")
+
+if overview.current_month:
+    st.caption(f"Tháng tương tác được sử dụng: {overview.current_month}")
+
+st.subheader("Khoảng thời gian")
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
 date_range = st.date_input(
-    "Khoảng thời gian",
+    "Chọn khoảng thời gian",
     value=(default_start.date(), max_date.date()),
     min_value=min_date.date(),
     max_value=max_date.date(),
@@ -57,11 +63,9 @@ else:
     start_date, end_date = default_start.date(), max_date.date()
 
 df = load_engagement_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+selected_range_page_views = float(df["screen_page_views"].sum()) if not df.empty else 0.0
 
-st.metric("Tổng lượt xem trang tháng này", f"{overview.values['total_page_views_this_month']:,.0f}")
-
-if overview.current_month:
-    st.caption(f"Tháng tương tác được sử dụng: {overview.current_month}")
+st.metric("Tổng lượt xem trang trong khoảng đã chọn", f"{selected_range_page_views:,.0f}")
 
 if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")

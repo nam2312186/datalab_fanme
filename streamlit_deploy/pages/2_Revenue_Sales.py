@@ -28,7 +28,7 @@ from streamlit_deploy.services.dashboard_service import (
     get_date_bounds,
     get_revenue_overview,
     load_revenue_daily,
-    load_top_items,
+    load_top_items_in_range,
 )
 
 
@@ -97,23 +97,6 @@ if min_date is None or max_date is None:
     st.info("Chưa có dữ liệu bán hàng.")
     st.stop()
 
-default_start = max(min_date, max_date - pd.Timedelta(days=29))
-date_range = st.date_input(
-    "Khoảng thời gian",
-    value=(default_start.date(), max_date.date()),
-    min_value=min_date.date(),
-    max_value=max_date.date(),
-)
-
-if isinstance(date_range, tuple) and len(date_range) == 2:
-    start_date, end_date = date_range
-else:
-    start_date, end_date = default_start.date(), max_date.date()
-
-daily_df = load_revenue_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
-month_key = overview.current_month if overview.current_month else pd.to_datetime(max_date).strftime("%Y-%m")
-top_df = load_top_items(effective_scope, month_key)
-
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Tổng doanh thu", f"{overview.values['total_revenue_all_time']:,.0f}")
 c2.metric(
@@ -132,6 +115,28 @@ with c4:
 if overview.current_month:
     st.caption(f"Tháng doanh thu được sử dụng: {overview.current_month}")
 
+st.subheader("Khoảng thời gian")
+default_start = max(min_date, max_date - pd.Timedelta(days=29))
+date_range = st.date_input(
+    "Chọn khoảng thời gian",
+    value=(default_start.date(), max_date.date()),
+    min_value=min_date.date(),
+    max_value=max_date.date(),
+)
+
+if isinstance(date_range, tuple) and len(date_range) == 2:
+    start_date, end_date = date_range
+else:
+    start_date, end_date = default_start.date(), max_date.date()
+
+daily_df = load_revenue_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+top_df = load_top_items_in_range(effective_scope, start_date.isoformat(), end_date.isoformat())
+selected_range_orders = float(daily_df["total_orders"].sum()) if not daily_df.empty else 0.0
+selected_range_revenue = float(daily_df["total_revenue"].sum()) if not daily_df.empty else 0.0
+
+st.metric("Tổng đơn hàng trong khoảng đã chọn", f"{selected_range_orders:,.0f}")
+st.metric("Tổng doanh thu trong khoảng đã chọn", f"{selected_range_revenue:,.0f}")
+
 if not daily_df.empty:
     revenue_plot = daily_df.pivot_table(index="date", columns="tenant_id", values="total_revenue", aggfunc="sum").fillna(0)
     orders_plot = daily_df.pivot_table(index="date", columns="tenant_id", values="total_orders", aggfunc="sum").fillna(0)
@@ -149,9 +154,9 @@ if not daily_df.empty:
 left, right = st.columns(2)
 
 with left:
-    st.subheader("Sản phẩm bán chạy nhất")
+    st.subheader("Sản phẩm bán chạy nhất theo khoảng đã chọn")
     if top_df.empty:
-        st.info("Chưa có dữ liệu sản phẩm bán chạy.")
+        st.info("Không có dữ liệu sản phẩm bán chạy trong khoảng đã chọn.")
     else:
         chart_df = top_df[["product_display", "items_sold"]].copy().set_index("product_display")
         st.bar_chart(chart_df)
