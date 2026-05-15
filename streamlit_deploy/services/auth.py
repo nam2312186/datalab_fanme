@@ -57,16 +57,19 @@ def _get_sig_from_cookie() -> str:
         return ""
 
 
-def _restore_auth_from_session_to_query_params() -> tuple[str, str]:
+def _restore_auth_from_session_to_query_params() -> tuple[str, str, str]:
     scope = str(st.session_state.get(SESSION_SCOPE_KEY, "")).strip()
     exp = str(st.session_state.get(SESSION_EXP_KEY, "")).strip()
+    sig = str(st.session_state.get(SESSION_SIG_KEY, "")).strip()
 
     if scope:
         st.query_params["scope"] = scope
     if exp:
         st.query_params["exp"] = exp
+    if sig:
+        st.query_params["sig"] = sig
 
-    return scope, exp
+    return scope, exp, sig
 
 
 def resolve_scope() -> str:
@@ -78,8 +81,7 @@ def resolve_scope() -> str:
 
     # Nếu đổi page mà query params bị mất thì restore từ session
     if not raw_scope:
-        raw_scope, exp_raw = _restore_auth_from_session_to_query_params()
-        sig_query = str(qp.get("sig", "")).strip()
+        raw_scope, exp_raw, sig_query = _restore_auth_from_session_to_query_params()
 
     # Local mode: cho phép unsigned
     if _app_env() != "prod" and _allow_unsigned_local():
@@ -132,6 +134,7 @@ def resolve_scope() -> str:
     # Lưu lại để các page khác không bị rớt query params
     st.query_params["scope"] = scope
     st.query_params["exp"] = exp_raw
+    st.query_params["sig"] = sig_used
     _save_auth_to_session(scope, exp_raw, sig_used)
 
     return scope
