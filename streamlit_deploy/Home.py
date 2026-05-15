@@ -58,6 +58,8 @@ def render_home_page() -> None:
     eng = get_engagement_overview(effective_scope)
 
     st.subheader("1. Khán giả & Cộng đồng")
+    if aud.current_month:
+        st.caption(f"Khoảng thời gian: {aud.current_month}")
     render_responsive_metric_grid(
         [
             {
@@ -79,12 +81,11 @@ def render_home_page() -> None:
         ]
     )
 
-    if aud.current_month:
-        st.caption(f"Tháng Khán giả được sử dụng: {aud.current_month}")
-
     st.divider()
 
     st.subheader("2. Doanh thu & Bán hàng (Tiền tệ)")
+    if rev.current_month:
+        st.caption(f"Khoảng thời gian: {rev.current_month}")
     render_responsive_metric_grid(
         [
             {
@@ -113,12 +114,11 @@ def render_home_page() -> None:
 
     st.caption(f"Số lượng sản phẩm bán chạy: {display_int(rev.values['top_selling_item_qty'])}")
 
-    if rev.current_month:
-        st.caption(f"Tháng doanh thu được sử dụng: {rev.current_month}")
-
     st.divider()
 
     st.subheader("3. Tương tác")
+    if eng.current_month:
+        st.caption(f"Khoảng thời gian: {eng.current_month}")
     render_responsive_metric_grid(
         [
             {
@@ -128,9 +128,6 @@ def render_home_page() -> None:
             },
         ]
     )
-
-    if eng.current_month:
-        st.caption(f"Tháng tương tác được sử dụng: {eng.current_month}")
 
     aud_min, aud_max = get_date_bounds(effective_scope, "tenant_audience_daily")
     rev_min, rev_max = get_date_bounds(effective_scope, "tenant_sales_daily")

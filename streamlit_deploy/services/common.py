@@ -110,12 +110,29 @@ def inject_responsive_metric_css() -> None:
             word-break: break-word;
         }
 
+        .responsive-metric-value-wrapper {
+            display: flex;
+            align-items: baseline;
+            gap: 0.6rem;
+        }
+
         .responsive-metric-trend {
-            font-size: 0.9rem;
-            line-height: 1.2;
-            margin-top: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.0;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .responsive-metric-trend.trend-up {
+            color: #10b981; /* green */
+        }
+
+        .responsive-metric-trend.trend-down {
+            color: #ef4444; /* red */
+        }
+
+        .responsive-metric-trend.trend-neutral {
             color: rgba(128, 128, 128, 0.95);
-            font-weight: 650;
         }
 
         @media (max-width: 640px) {
@@ -145,19 +162,40 @@ def render_responsive_metric_grid(items: list[dict[str, Any]]) -> None:
         trend = item.get("trend")
         tone = html.escape(str(item.get("tone", "neutral")).strip() or "neutral")
 
-        trend_html = ""
+        # Determine trend text and CSS class
+        trend_text = ""
+        trend_class = "trend-neutral"
+
         if trend not in (None, ""):
+            # If numeric, format using growth_text, else accept provided string
+            try:
+                num = float(trend)
+                trend_text = growth_text(num)
+                trend_class = "trend-up" if num > 0 else ("trend-down" if num < 0 else "trend-neutral")
+            except Exception:
+                # treat as string, inspect leading arrow or +/-
+                s = str(trend).strip()
+                trend_text = s
+                if s.startswith("↑") or s.startswith("+"):
+                    trend_class = "trend-up"
+                elif s.startswith("↓") or s.startswith("-"):
+                    trend_class = "trend-down"
+                else:
+                    trend_class = "trend-neutral"
+
             trend_html = (
-                f'<div class="responsive-metric-trend">'
-                f'{html.escape(str(trend))}'
-                f'</div>'
+                f'<div class="responsive-metric-trend {trend_class}">' f'{html.escape(trend_text)}' f'</div>'
             )
+        else:
+            trend_html = ""
 
         cards.append(
             f'<div class="responsive-metric-card tone-{tone}">'
             f'<div class="responsive-metric-label">{label}</div>'
+            f'<div class="responsive-metric-value-wrapper">'
             f'<div class="responsive-metric-value">{value}</div>'
             f'{trend_html}'
+            f'</div>'
             f'</div>'
         )
 

@@ -50,6 +50,9 @@ if min_date is None or max_date is None:
     st.info("Chưa có dữ liệu khán giả.")
     st.stop()
 
+if overview.current_month:
+    st.caption(f"Khoảng thời gian: {overview.current_month}")
+
 inject_responsive_metric_css()
 render_responsive_metric_grid(
     [
@@ -71,9 +74,6 @@ render_responsive_metric_grid(
         },
     ]
 )
-
-if overview.current_month:
-    st.caption(f"Tháng Khán giả được sử dụng: {overview.current_month}")
 
 st.subheader("Khoảng thời gian")
 
