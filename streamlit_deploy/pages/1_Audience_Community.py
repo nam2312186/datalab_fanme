@@ -30,7 +30,7 @@ from streamlit_deploy.services.dashboard_service import (
     load_audience_daily,
 )
 
-st.set_page_config(page_title="Khán giả & Cộng đồng", page_icon="👥", layout="wide")
+
 apply_auto_refresh("deploy_audience_autorefresh")
 
 base_scope = resolve_scope()
@@ -53,7 +53,11 @@ if min_date is None or max_date is None:
 inject_responsive_metric_css()
 render_responsive_metric_grid(
     [
-        {"label": "Tổng người dùng", "value": f"{overview.values['total_users']:,.0f}", "tone": "audience"},
+        {
+            "label": "Tổng người dùng",
+            "value": f"{overview.values['total_users']:,.0f}",
+            "tone": "audience",
+        },
         {
             "label": "Người dùng mới tháng này",
             "value": f"{overview.values['new_users_this_month']:,.0f}",
@@ -72,7 +76,9 @@ if overview.current_month:
     st.caption(f"Tháng Khán giả được sử dụng: {overview.current_month}")
 
 st.subheader("Khoảng thời gian")
+
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
+
 date_range = st.date_input(
     "Chọn khoảng thời gian",
     value=(default_start.date(), max_date.date()),
@@ -85,7 +91,12 @@ if isinstance(date_range, tuple) and len(date_range) == 2:
 else:
     start_date, end_date = default_start.date(), max_date.date()
 
-df = load_audience_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+df = load_audience_daily(
+    effective_scope,
+    start_date.isoformat(),
+    end_date.isoformat(),
+)
+
 selected_range_total_users = float(df["total_users"].sum()) if not df.empty else 0.0
 
 render_responsive_metric_grid(
@@ -102,8 +113,19 @@ if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")
     st.stop()
 
-pivot_new = df.pivot_table(index="date", columns="tenant_id", values="new_users", aggfunc="sum").fillna(0)
-pivot_active = df.pivot_table(index="date", columns="tenant_id", values="active_users", aggfunc="sum").fillna(0)
+pivot_new = df.pivot_table(
+    index="date",
+    columns="tenant_id",
+    values="new_users",
+    aggfunc="sum",
+).fillna(0)
+
+pivot_active = df.pivot_table(
+    index="date",
+    columns="tenant_id",
+    values="active_users",
+    aggfunc="sum",
+).fillna(0)
 
 left, right = st.columns(2)
 

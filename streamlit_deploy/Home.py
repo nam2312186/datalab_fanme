@@ -20,7 +20,9 @@ from streamlit_deploy.services.common import (
     display_int,
     display_text,
     growth_text,
+    inject_horizontal_navbar_css,
     inject_responsive_metric_css,
+    render_horizontal_navbar,
     render_responsive_metric_grid,
     resolve_admin_view,
     scope_label,
@@ -35,6 +37,8 @@ from streamlit_deploy.services.dashboard_service import (
     load_engagement_daily,
     load_revenue_daily,
 )
+
+
 def render_home_page() -> None:
     apply_auto_refresh("deploy_home_autorefresh")
     inject_responsive_metric_css()
@@ -42,7 +46,7 @@ def render_home_page() -> None:
     base_scope = resolve_scope()
     selected_view, effective_scope = resolve_admin_view(base_scope, key="home_admin_view")
 
-    st.title("Bảng dữ liệu quản trị")
+    st.title("Tổng quan")
     st.caption(
         f"Scope gốc: {scope_label(base_scope)} | "
         f"Đang xem: {scope_label(selected_view)} | "
@@ -56,7 +60,11 @@ def render_home_page() -> None:
     st.subheader("1. Khán giả & Cộng đồng")
     render_responsive_metric_grid(
         [
-            {"label": "Tổng người dùng", "value": f"{aud.values['total_users']:,.0f}", "tone": "audience"},
+            {
+                "label": "Tổng người dùng",
+                "value": f"{aud.values['total_users']:,.0f}",
+                "tone": "audience",
+            },
             {
                 "label": "Người dùng mới tháng này",
                 "value": f"{aud.values['new_users_this_month']:,.0f}",
@@ -79,7 +87,11 @@ def render_home_page() -> None:
     st.subheader("2. Doanh thu & Bán hàng (Tiền tệ)")
     render_responsive_metric_grid(
         [
-            {"label": "Tổng doanh thu", "value": f"{rev.values['total_revenue_all_time']:,.0f}", "tone": "revenue"},
+            {
+                "label": "Tổng doanh thu",
+                "value": f"{rev.values['total_revenue_all_time']:,.0f}",
+                "tone": "revenue",
+            },
             {
                 "label": "Doanh thu tháng này",
                 "value": f"{rev.values['revenue_this_month']:,.0f}",
@@ -219,36 +231,61 @@ def render_home_page() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Bảng dữ liệu quản trị",
+        page_title="Tổng quan",
         page_icon="📊",
         layout="wide",
     )
 
+    home_page = st.Page(
+        render_home_page,
+        title="Tổng quan",
+        icon="🏠",
+        default=True,
+    )
+
+    audience_page = st.Page(
+        "pages/1_Audience_Community.py",
+        title="Khán giả & Cộng đồng",
+        icon="👥",
+    )
+
+    revenue_page = st.Page(
+        "pages/2_Revenue_Sales.py",
+        title="Doanh thu & Bán hàng",
+        icon="💰",
+    )
+
+    engagement_page = st.Page(
+        "pages/3_Engagement.py",
+        title="Tương tác",
+        icon="📈",
+    )
+
     pages = [
-        st.Page(
-            render_home_page,
-            title="Tổng quan",
-            icon="🏠",
-            default=True,
-        ),
-        st.Page(
-            "pages/1_Audience_Community.py",
-            title="Khán giả & Cộng đồng",
-            icon="👥",
-        ),
-        st.Page(
-            "pages/2_Revenue_Sales.py",
-            title="Doanh thu & Bán hàng",
-            icon="💰",
-        ),
-        st.Page(
-            "pages/3_Engagement.py",
-            title="Tương tác",
-            icon="📈",
-        ),
+        home_page,
+        audience_page,
+        revenue_page,
+        engagement_page,
     ]
 
-    pg = st.navigation(pages)
+    pg = st.navigation(
+        pages,
+        position="hidden",
+    )
+
+    current_page_title = getattr(pg, "title", "")
+
+    inject_horizontal_navbar_css()
+    render_horizontal_navbar(
+        [
+            (home_page, "Tổng quan", "🏠"),
+            (audience_page, "Khán giả & Cộng đồng", "👥"),
+            (revenue_page, "Doanh thu & Bán hàng", "💰"),
+            (engagement_page, "Tương tác", "📈"),
+        ],
+        current_page_title=current_page_title,
+    )
+
     pg.run()
 
 

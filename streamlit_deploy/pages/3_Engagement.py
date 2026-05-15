@@ -29,7 +29,7 @@ from streamlit_deploy.services.dashboard_service import (
     load_engagement_daily,
 )
 
-st.set_page_config(page_title="Tương tác", page_icon="📈", layout="wide")
+
 apply_auto_refresh("deploy_engagement_autorefresh")
 
 base_scope = resolve_scope()
@@ -52,7 +52,11 @@ if min_date is None or max_date is None:
 inject_responsive_metric_css()
 render_responsive_metric_grid(
     [
-        {"label": "Tổng lượt xem trang tháng này", "value": f"{overview.values['total_page_views_this_month']:,.0f}", "tone": "engagement"},
+        {
+            "label": "Tổng lượt xem trang tháng này",
+            "value": f"{overview.values['total_page_views_this_month']:,.0f}",
+            "tone": "engagement",
+        },
     ]
 )
 
@@ -60,7 +64,9 @@ if overview.current_month:
     st.caption(f"Tháng tương tác được sử dụng: {overview.current_month}")
 
 st.subheader("Khoảng thời gian")
+
 default_start = max(min_date, max_date - pd.Timedelta(days=29))
+
 date_range = st.date_input(
     "Chọn khoảng thời gian",
     value=(default_start.date(), max_date.date()),
@@ -73,7 +79,12 @@ if isinstance(date_range, tuple) and len(date_range) == 2:
 else:
     start_date, end_date = default_start.date(), max_date.date()
 
-df = load_engagement_daily(effective_scope, start_date.isoformat(), end_date.isoformat())
+df = load_engagement_daily(
+    effective_scope,
+    start_date.isoformat(),
+    end_date.isoformat(),
+)
+
 selected_range_page_views = float(df["screen_page_views"].sum()) if not df.empty else 0.0
 
 render_responsive_metric_grid(
@@ -90,8 +101,19 @@ if df.empty:
     st.info("Không có dữ liệu trong khoảng thời gian đã chọn.")
     st.stop()
 
-page_view_plot = df.pivot_table(index="date", columns="tenant_id", values="screen_page_views", aggfunc="sum").fillna(0)
-engaged_plot = df.pivot_table(index="date", columns="tenant_id", values="engaged_sessions", aggfunc="sum").fillna(0)
+page_view_plot = df.pivot_table(
+    index="date",
+    columns="tenant_id",
+    values="screen_page_views",
+    aggfunc="sum",
+).fillna(0)
+
+engaged_plot = df.pivot_table(
+    index="date",
+    columns="tenant_id",
+    values="engaged_sessions",
+    aggfunc="sum",
+).fillna(0)
 
 left, right = st.columns(2)
 
