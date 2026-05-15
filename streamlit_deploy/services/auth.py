@@ -11,7 +11,10 @@ import streamlit as st
 SESSION_SCOPE_KEY = "_embed_scope"
 SESSION_EXP_KEY = "_embed_exp"
 SESSION_SIG_KEY = "_embed_sig"
-COOKIE_SIG_KEY = "report_sig"
+
+
+def _cookie_sig_key(scope: str) -> str:
+    return f"report_sig_{scope}"
 
 
 def _active_artists() -> list[str]:
@@ -50,9 +53,9 @@ def _save_auth_to_session(scope: str, exp: str = "", sig: str = "") -> None:
     st.session_state[SESSION_SIG_KEY] = sig
 
 
-def _get_sig_from_cookie() -> str:
+def _get_sig_from_cookie(scope: str) -> str:
     try:
-        return str(st.context.cookies.get(COOKIE_SIG_KEY, "")).strip()
+        return str(st.context.cookies.get(_cookie_sig_key(scope), "")).strip()
     except Exception:
         return ""
 
@@ -120,7 +123,7 @@ def resolve_scope() -> str:
     scope = raw_scope
     expected_sig = _build_signature(scope, exp, _secret())
 
-    sig_cookie = _get_sig_from_cookie()
+    sig_cookie = _get_sig_from_cookie(scope)
 
     cookie_ok = bool(sig_cookie) and hmac.compare_digest(expected_sig, sig_cookie)
     query_ok = bool(sig_query) and hmac.compare_digest(expected_sig, sig_query)
